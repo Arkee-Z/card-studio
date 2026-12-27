@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>牌匠 CARDWRIGHT · 导出模块自测</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 32px 64px;
+    background: #0d1017;
+    color: #d9d2c2;
+    font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  h1 {
+    font-family: "Noto Serif SC", "Palatino Linotype", Georgia, serif;
+    font-size: 22px;
+    letter-spacing: 0.12em;
+    color: #f0d9a6;
+    margin: 0 0 6px;
+  }
+  .lede { color: #8e887b; margin: 0 0 18px; font-size: 12px; letter-spacing: 0.04em; }
+  .summary { color: #f0d9a6; font-size: 13px; margin-bottom: 12px; letter-spacing: 0.06em; }
+  .summary.ok { color: #8fe3a8; }
+  .summary.fail { color: #ff8a7a; }
+  ol#results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  ol#results li {
+    display: grid;
+    grid-template-columns: 56px minmax(220px, 380px) 1fr;
+    gap: 10px;
+    align-items: start;
+    padding: 7px 12px;
+    border: 1px solid #232937;
+    border-radius: 4px;
+    background: #12151d;
+  }
+  ol#results li .mark { font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; }
+  ol#results li.ok .mark { color: #7fd89a; }
+  ol#results li.fail { border-color: #6d2d27; background: #1d1213; }
+  ol#results li.fail .mark { color: #ff8a7a; }
+  ol#results li .name { color: #e8e0cd; }
+  ol#results li .detail { color: #9a9486; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  ol#results li.fail .detail { color: #ffb4a8; }
+  code { font-family: "JetBrains Mono", "Noto Sans SC", monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+  <h1>牌匠 CARDWRIGHT · 导出模块自测</h1>
+  <p class="lede">由 <code>node _export-check/run.mjs</code> 在无头 Chrome 中驱动：PNG 光栅化 / 系统字体 / 内联图片 / ZIP / A4 拼版 / 打印窗口。产物保存在 <code>_export-check/out/</code>。</p>
+  <div id="summary" class="summary">运行中…</div>
+  <ol id="results" aria-live="polite"></ol>
+  <script type="module" src="./test.js"></script>
+</body>
+</html>

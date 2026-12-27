@@ -1,0 +1,22 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Dependencies (the app itself has none)
+node_modules/
+
+# Local browser profiles, downloads and scratch checks used while testing
+qa/.chrome-*/
+qa/.chrome-lead/
+qa/.ff-profile/
+qa/downloads/
+qa/exports/zip-extract/
+qa/.playwright*/
+_art-check/.chrome-*/
+_export-check/.chrome-*/
+_export-check/out/.chrome-*/
+_tpl-check/
+
+# Local logs not part of the documented QA output
+*.tmp

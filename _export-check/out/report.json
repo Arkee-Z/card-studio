@@ -1,0 +1,429 @@
+{
+  "startedAt": "2026-12-24T15:02:01.681Z",
+  "node": "v26.13.0",
+  "chrome": {
+    "browser": "Chrome/159.0.8154.113",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "baseUrl": "http://127.0.0.1:64547",
+  "tests": {
+    "total": 31,
+    "passed": 31,
+    "failed": 0,
+    "results": [
+      {
+        "name": "crc32 标准向量",
+        "ok": true,
+        "detail": "123456789 → 0xCBF43926；牌匠 CARDWRIGHT → 0x6A437420",
+        "ms": 0
+      },
+      {
+        "name": "sanitizeFilename 非法字符 / 中文 / 保留名 / 长度",
+        "ok": true,
+        "detail": "9 组用例 + 超长名截断通过",
+        "ms": 1
+      },
+      {
+        "name": "downloadBlob / downloadText 触发下载并清理文件名",
+        "ok": true,
+        "detail": "锚点 download/href/rel、MIME、UTF-8 内容、文件名清理均正确",
+        "ms": 10
+      },
+      {
+        "name": "PNG scale=1：750×1050、image/png、非空",
+        "ok": true,
+        "detail": "750×1050，754.8 KB",
+        "ms": 56
+      },
+      {
+        "name": "PNG scale=2：1500×2100、非空、色彩与透明通道正常",
+        "ok": true,
+        "detail": "1500×2100，2741.4 KB，不透明 100.0%，色阶 238，浅色像素 47739",
+        "ms": 184
+      },
+      {
+        "name": "PNG scale=3：2250×3150、非空、内容非空白",
+        "ok": true,
+        "detail": "2250×3150，5754.6 KB，色阶 167",
+        "ms": 372
+      },
+      {
+        "name": "并发导出队列：Promise.all 同时调用仍全部正确，且前一个失败不阻塞后续",
+        "ok": true,
+        "detail": "750×1050 / 1500×2100 / 2250×3150；失败任务后队列继续执行",
+        "ms": 403
+      },
+      {
+        "name": "内联 dataURL 上传图：四象限颜色正确渲染",
+        "ok": true,
+        "detail": "左上 品红=rgb(255,45,149)；右上 蓝=rgb(30,144,255)；左下 绿=rgb(46,204,113)；右下 青=rgb(0,213,255)",
+        "ms": 55
+      },
+      {
+        "name": "系统字体可用性：document.fonts.check + 实际渲染差异（Noto Serif SC vs SimSun）",
+        "ok": true,
+        "detail": "首行差异像素 33227（Noto Serif SC vs SimSun），中文标题墨迹 42223px；fonts.check={\"Noto Serif SC\":true,\"Noto Sans SC\":true,\"Palatino Linotype\":true,\"Georgia\":true,\"JetBrains Mono\":true,\"SimSun\":true,\"Microsoft YaHei\":true}",
+        "ms": 131
+      },
+      {
+        "name": "中文字体：Noto Sans SC vs Microsoft YaHei 实际渲染不同",
+        "ok": true,
+        "detail": "第二行差异像素 20532，maxDelta 238 → Noto Sans SC 生效（与雅黑不同）",
+        "ms": 117
+      },
+      {
+        "name": "透明底与自定义背景",
+        "ok": true,
+        "detail": "默认透明底 + background:#102030 填充正确",
+        "ms": 36
+      },
+      {
+        "name": "错误处理：空输入 / 非法 SVG / 外部资源 / 超时",
+        "ok": true,
+        "detail": "空输入→SVG_INVALID；坏 SVG→SVG_LOAD_FAILED；外链→EXTERNAL_RESOURCE；超时→SVG_TIMEOUT",
+        "ms": 20
+      },
+      {
+        "name": "保存 PNG 产物与字体证明图",
+        "ok": true,
+        "detail": "out/png/*.png",
+        "ms": 174
+      },
+      {
+        "name": "ZIP：folders:true 自动补目录、UTF-8 文件名、store 头字段正确",
+        "ok": true,
+        "detail": "5 项；773942 字节；deck.json / README.txt / cards/ / cards/01-星穹织梦者.png / cards/02-赤烬王座.svg",
+        "ms": 54
+      },
+      {
+        "name": "ZIP：显式文件夹项 + 根级中文文件名 + Blob 数据 + 空格/间隔号",
+        "ok": true,
+        "detail": "4 项；613 字节",
+        "ms": 23
+      },
+      {
+        "name": "ZIP：显式目录 + folders:true 不重复；空归档合法；错误输入被拒",
+        "ok": true,
+        "detail": "目录自动补齐正确（cards/|cards/a.txt|cards/sub/|cards/sub/b.txt）；空归档 22B；重名/../空名/非法数据均被拒绝",
+        "ms": 4
+      },
+      {
+        "name": "拼版：10 张 → 2 页；每页页眉牌组名/副标题/页码；3×3 网格与裁切标记",
+        "ok": true,
+        "detail": "2 页（9+1），页眉/页码/内联 SVG/36 个角标/@page/@media print 规则齐全",
+        "ms": 3
+      },
+      {
+        "name": "拼版：分页边界（0/9/18 张）与空状态",
+        "ok": true,
+        "detail": "0 张→1 页空状态；9 张→1 页；18 张→2 页×9",
+        "ms": 2
+      },
+      {
+        "name": "拼版：HTML 转义、XML 声明剥离、缺卡面占位",
+        "ok": true,
+        "detail": "HTML 转义、XML 声明剥离、缺卡面占位均正确",
+        "ms": 1
+      },
+      {
+        "name": "拼版：屏幕几何 = A4 3×3、卡面 60×84mm（5:7）",
+        "ok": true,
+        "detail": "纸 210.0×297.0mm；卡面 60.00×84.00mm；列距 5.62mm；行距 4.90mm",
+        "ms": 404
+      },
+      {
+        "name": "保存拼版 HTML（9 张 / 10 张）供打印与 PDF 验证",
+        "ok": true,
+        "detail": "out/prints/print-sheet.html（10 张→2 页）、out/prints/print-sheet-9.html（9 张→1 页）",
+        "ms": 10
+      },
+      {
+        "name": "真实样例 real-sample.svg：PNG 2x（1500×2100）、圆角外透明、内容非空白",
+        "ok": true,
+        "detail": "1500×2100，3757 KB；不透明 99.9%；色阶 286；浅色像素 15896；四角 alpha=0/0/0/0",
+        "ms": 695
+      },
+      {
+        "name": "真实 render.js：SAMPLE_DECK 可用卡图逐张导出 2x PNG",
+        "ok": true,
+        "detail": "8 张：星穹织梦者(fullart/midnight) 3805KB/347色；焚誓者(fullart/ember) 3732KB/282色；森语唤春(archive/verdant) 2744KB/229色；孤塔霜印(relic/frost) 2151KB/197色；潮落挽歌(archive/frost) 2982KB/258色；守钟人(fullart/ivory) 3836KB/241色；渊语者(fullart/midnight) 4021KB/310色；花见之夜(archive/ember) 2949KB/378色",
+        "ms": 4173
+      },
+      {
+        "name": "真实 render.js：c-astral 3x（2250×3150）导出耗时与内容",
+        "ok": true,
+        "detail": "2250×3150，7.7 MB，耗时 1363 ms，色阶 336",
+        "ms": 1511
+      },
+      {
+        "name": "真实 render.js：上传图 dataURL 优先于内置卡图并正常光栅化",
+        "ok": true,
+        "detail": "上传图 2x 导出正常；与内置 astral 卡图差异像素 1969935（maxDelta 226）",
+        "ms": 813
+      },
+      {
+        "name": "真实拼版：SAMPLE_DECK 8 张（fullart/archive/relic）→ 1 页、内联 id 不重复",
+        "ok": true,
+        "detail": "1 页 8 张（3 种版式）；唯一 id 190 个；renderer uid 重复 0；a-* 重复 0 个",
+        "ms": 36
+      },
+      {
+        "name": "真实 ZIP：真实卡 PNG/SVG + deck.json + README（folders:true）",
+        "ok": true,
+        "detail": "11 项；12.4 MB；deck.json / README.txt / cards/ / cards/01-星穹织梦者.png / cards/01-星穹织梦者.svg / cards/02-焚誓者.png / cards/02-焚誓者.svg / cards/03-森语唤春.png / cards/03-森语唤春.svg / cards/04-孤塔霜印.png / cards/04-孤塔霜印.svg",
+        "ms": 1785
+      },
+      {
+        "name": "openPrintSheet：弹窗被拦截 → 返回 false",
+        "ok": true,
+        "detail": "window.open 返回 null → false；空/空白 HTML → false",
+        "ms": 0
+      },
+      {
+        "name": "openPrintSheet：写入新窗口 → 返回 true，等渲染后调用 print（顺序正确）",
+        "ok": true,
+        "detail": "事件顺序：doc.open → doc.write → doc.close → focus → print",
+        "ms": 505
+      },
+      {
+        "name": "openPrintSheet：写入异常 → 返回 false 并关闭窗口；readyState=loading 时等待 load",
+        "ok": true,
+        "detail": "写入异常→false+close；loading 态等 load 后再 print；事件：doc.open → doc.write → doc.close → addEventListener:load → focus → print",
+        "ms": 729
+      },
+      {
+        "name": "真实下载（供 run.mjs 检查文件落盘）",
+        "ok": true,
+        "detail": "已触发 2 个真实下载，等待 run.mjs 校验",
+        "ms": 310
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "popup": {
+    "opened": true,
+    "ok": true,
+    "target": {
+      "id": "8D1201E97F25942295D778165D6B04FA",
+      "title": "printed",
+      "url": "about:blank"
+    },
+    "info": {
+      "title": "printed",
+      "href": "http://127.0.0.1:64547/_export-check/test.html",
+      "events": [
+        "load",
+        "print"
+      ],
+      "text": "牌匠打印弹窗测试"
+    }
+  },
+  "downloads": {
+    "behaviorSet": true,
+    "dir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\dsh-yAKqkX\\cardwright-export-downloads-1798124521917",
+    "checks": [
+      {
+        "name": "牌匠-下载测试.json",
+        "ok": true
+      },
+      {
+        "name": "牌匠-下载测试.txt",
+        "ok": true
+      }
+    ]
+  },
+  "zipExpand": [
+    {
+      "name": "ZIP A（牌匠-星陨纪元.zip）",
+      "ok": true,
+      "expectedFiles": [
+        "README.txt",
+        "cards/01-星穹织梦者.png",
+        "cards/02-赤烬王座.svg",
+        "deck.json"
+      ],
+      "actualFiles": [
+        "README.txt",
+        "cards/01-星穹织梦者.png",
+        "cards/02-赤烬王座.svg",
+        "deck.json"
+      ],
+      "missing": [],
+      "extra": [],
+      "mismatched": [],
+      "detail": "4 个文件逐字节一致：README.txt / cards/01-星穹织梦者.png / cards/02-赤烬王座.svg / deck.json",
+      "expand": {
+        "ok": true,
+        "tool": "powershell.exe",
+        "status": 0
+      }
+    },
+    {
+      "name": "ZIP B（中文目录测试.zip）",
+      "ok": true,
+      "expectedFiles": [
+        "blob-entry.txt",
+        "星陨纪元 · 卡表.json",
+        "牌组附件/说明.txt"
+      ],
+      "actualFiles": [
+        "blob-entry.txt",
+        "星陨纪元 · 卡表.json",
+        "牌组附件/说明.txt"
+      ],
+      "missing": [],
+      "extra": [],
+      "mismatched": [],
+      "detail": "3 个文件逐字节一致：blob-entry.txt / 星陨纪元 · 卡表.json / 牌组附件/说明.txt",
+      "expand": {
+        "ok": true,
+        "tool": "powershell.exe",
+        "status": 0
+      }
+    },
+    {
+      "name": "ZIP Real（真实牌组导出包）",
+      "ok": true,
+      "expectedFiles": [
+        "README.txt",
+        "cards/01-星穹织梦者.png",
+        "cards/01-星穹织梦者.svg",
+        "cards/02-焚誓者.png",
+        "cards/02-焚誓者.svg",
+        "cards/03-森语唤春.png",
+        "cards/03-森语唤春.svg",
+        "cards/04-孤塔霜印.png",
+        "cards/04-孤塔霜印.svg",
+        "deck.json"
+      ],
+      "actualFiles": [
+        "README.txt",
+        "cards/01-星穹织梦者.png",
+        "cards/01-星穹织梦者.svg",
+        "cards/02-焚誓者.png",
+        "cards/02-焚誓者.svg",
+        "cards/03-森语唤春.png",
+        "cards/03-森语唤春.svg",
+        "cards/04-孤塔霜印.png",
+        "cards/04-孤塔霜印.svg",
+        "deck.json"
+      ],
+      "missing": [],
+      "extra": [],
+      "mismatched": [],
+      "detail": "10 个文件逐字节一致：README.txt / cards/01-星穹织梦者.png / cards/01-星穹织梦者.svg / cards/02-焚誓者.png / cards/02-焚誓者.svg / cards/03-森语唤春.png / cards/03-森语唤春.svg / cards/04-孤塔霜印.png / cards/04-孤塔霜印.svg / deck.json",
+      "expand": {
+        "ok": true,
+        "tool": "powershell.exe",
+        "status": 0
+      }
+    }
+  ],
+  "zipTree": {
+    "ZIP A（牌匠-星陨纪元.zip）": [
+      "README.txt",
+      "cards/01-星穹织梦者.png",
+      "cards/02-赤烬王座.svg",
+      "deck.json"
+    ],
+    "ZIP B（中文目录测试.zip）": [
+      "blob-entry.txt",
+      "星陨纪元 · 卡表.json",
+      "牌组附件/说明.txt"
+    ],
+    "ZIP Real（真实牌组导出包）": [
+      "README.txt",
+      "cards/01-星穹织梦者.png",
+      "cards/01-星穹织梦者.svg",
+      "cards/02-焚誓者.png",
+      "cards/02-焚誓者.svg",
+      "cards/03-森语唤春.png",
+      "cards/03-森语唤春.svg",
+      "cards/04-孤塔霜印.png",
+      "cards/04-孤塔霜印.svg",
+      "deck.json"
+    ]
+  },
+  "pdf": {
+    "10 cards": {
+      "pages": 2,
+      "expected": 2,
+      "bytes": 443772
+    },
+    "9 cards": {
+      "pages": 1,
+      "expected": 1,
+      "bytes": 421401
+    },
+    "real 8 cards": {
+      "pages": 1,
+      "expected": 1,
+      "bytes": 17037975
+    }
+  },
+  "screenshots": [
+    "screens/print-preview-screen.png",
+    "screens/print-preview-print.png",
+    "screens/print-preview-real-screen.png"
+  ],
+  "extraChecks": [
+    {
+      "name": "真实下载 牌匠-下载测试.json",
+      "ok": true,
+      "detail": "文件存在且内容一致"
+    },
+    {
+      "name": "真实下载 牌匠-下载测试.txt",
+      "ok": true,
+      "detail": "文件存在且内容一致"
+    },
+    {
+      "name": "openPrintSheet 真实弹窗 + print 调用",
+      "ok": true,
+      "detail": "{\"opened\":true,\"info\":{\"title\":\"printed\",\"href\":\"http://127.0.0.1:64547/_export-check/test.html\",\"events\":[\"load\",\"print\"],\"text\":\"牌匠打印弹窗测试\"}}"
+    },
+    {
+      "name": "Print to PDF：10 张拼版应恰好 2 页（无溢出空白页）",
+      "ok": true,
+      "detail": "实际 2 页，443772 字节"
+    },
+    {
+      "name": "Print to PDF：9 张拼版应恰好 1 页",
+      "ok": true,
+      "detail": "实际 1 页，421401 字节"
+    },
+    {
+      "name": "Print to PDF：真实 8 张拼版应恰好 1 页",
+      "ok": true,
+      "detail": "实际 1 页，17037975 字节"
+    },
+    {
+      "name": "Expand-Archive 解压 ZIP A（牌匠-星陨纪元.zip）",
+      "ok": true,
+      "detail": "使用 powershell.exe；4 个文件逐字节一致：README.txt / cards/01-星穹织梦者.png / cards/02-赤烬王座.svg / deck.json"
+    },
+    {
+      "name": "Expand-Archive 解压 ZIP B（中文目录测试.zip）",
+      "ok": true,
+      "detail": "使用 powershell.exe；3 个文件逐字节一致：blob-entry.txt / 星陨纪元 · 卡表.json / 牌组附件/说明.txt"
+    },
+    {
+      "name": "Expand-Archive 解压 ZIP Real（真实牌组导出包）",
+      "ok": true,
+      "detail": "使用 powershell.exe；10 个文件逐字节一致：README.txt / cards/01-星穹织梦者.png / cards/01-星穹织梦者.svg / cards/02-焚誓者.png / cards/02-焚誓者.svg / cards/03-森语唤春.png / cards/03-森语唤春.svg / cards/04-孤塔霜印.png / cards/04-孤塔霜印.svg / deck.json"
+    },
+    {
+      "name": "CRC32 与 Node zlib.crc32 交叉校验",
+      "ok": true,
+      "detail": "浏览器 0x6A437420 / Node 0x6A437420"
+    },
+    {
+      "name": "测试期间无 console error / 未捕获异常",
+      "ok": true,
+      "detail": "0 条"
+    }
+  ],
+  "error": null,
+  "finishedAt": "2026-12-24T15:02:29.062Z",
+  "ok": true
+}

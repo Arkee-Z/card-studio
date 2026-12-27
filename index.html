@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0b0d13" />
+  <meta name="description" content="牌匠 CARDWRIGHT — 为桌游设计师打造的卡牌制作工作台：选择版式与卡图、调整纹样、编辑文字区、添加能力与特性，并导出 PNG、整套牌组 ZIP 与 A4 打印拼版。" />
+  <title>牌匠 CARDWRIGHT · 桌游卡牌设计工作台</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#stage">跳到画布</a>
+  <div id="app">
+    <div class="boot-screen" role="status" aria-live="polite">
+      <div class="boot-mark">
+        <svg viewBox="0 0 40 40" width="44" height="44" aria-hidden="true">
+          <path d="M20 2.8l14.4 8.3v16.6L20 36l-14.4-8.3V11.1L20 2.8z" fill="#121722" stroke="#d7b276" stroke-width="1.4"/>
+          <path d="M20 8.5l9.5 5.5v10L20 29.5 10.5 24V14L20 8.5z" fill="none" stroke="#e7c98c" stroke-opacity=".45"/>
+          <path d="M20 11l2.2 6.8L29 20l-6.8 2.2L20 29l-2.2-6.8L11 20l6.8-2.2L20 11z" fill="#f0d391"/>
+        </svg>
+      </div>
+      <div class="boot-name">牌匠</div>
+      <div class="boot-sub">CARDWRIGHT STUDIO</div>
+      <div class="boot-line"><span class="boot-spinner"></span>正在铺开工作台…</div>
+    </div>
+  </div>
+  <div id="modal-root"></div>
+  <div id="popover-root"></div>
+  <div id="toast-root" class="toast-stack" role="region" aria-label="通知" aria-live="polite"></div>
+  <input type="file" id="upload-art" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden />
+  <input type="file" id="import-deck" accept=".json,application/json" hidden />
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

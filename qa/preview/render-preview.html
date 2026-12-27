@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>牌匠 · render.js 独立预览（QA 用）</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%230c0e14'/%3E%3Cpath d='M6 6h12v12H6z' fill='none' stroke='%23c59d57' stroke-width='1.6'/%3E%3Cpath d='M12 7.5l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3z' fill='%23c59d57'/%3E%3C/svg%3E" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #0a0c12; color: #e9e2d3; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+    body { padding: 28px 32px 40px; }
+    header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+    header h1 { margin: 0; font-family: "Noto Serif SC", serif; font-size: 22px; letter-spacing: .12em; color: #f1d391; font-weight: 600; }
+    header .meta { color: #8d8b86; font-size: 12px; letter-spacing: .1em; }
+    .note { margin: 0 0 18px; color: #77756f; font-size: 11.5px; }
+    .grid { display: grid; gap: 26px 24px; }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .cell { min-width: 0; }
+    .card { width: 100%; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(197,157,87,.16); background: #10131c; line-height: 0; }
+    .card svg { width: 100%; height: auto; display: block; }
+    .cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; font-size: 12px; color: #b7b0a2; }
+    .cap b { font-family: "Noto Serif SC", serif; font-weight: 600; font-size: 13.5px; color: #efe7d6; letter-spacing: .04em; }
+    .cap .tags { color: #8d8b86; font-size: 11px; white-space: nowrap; }
+    .single-wrap { display: flex; justify-content: center; align-items: flex-start; gap: 36px; padding: 8px 0 20px; }
+    .single { width: 600px; max-width: 46vw; }
+    .single .card svg { width: 100%; height: auto; }
+    .side { width: 300px; font-size: 12.5px; line-height: 1.9; color: #a9a291; padding-top: 8px; }
+    .side h2 { font-family: "Noto Serif SC", serif; color: #f1d391; font-size: 18px; margin: 0 0 8px; letter-spacing: .08em; }
+    .side .k { color: #6f6c66; display: inline-block; width: 66px; }
+    .side a { color: #c59d57; }
+    body.single-mode { padding-bottom: 0; }
+    @media (max-width: 900px) { .grid.cols-4 { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="h1">牌匠 · 卡面渲染独立预览</h1>
+    <span class="meta">RENDER.JS QA · 非应用页面</span>
+  </header>
+  <p class="note" id="note"></p>
+  <main id="root"></main>
+  <script type="module">
+    import { renderCardSvg, THEMES, LAYOUT_OPTIONS } from '../../src/render.js';
+    import { SAMPLE_DECK, TEMPLATES } from '../../src/presets.js';
+
+    const q = new URLSearchParams(location.search);
+    const root = document.getElementById('root');
+    const note = document.getElementById('note');
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const allCards = [...SAMPLE_DECK, ...TEMPLATES.map((t) => ({ id: `tpl-${t.id}`, ...t.defaults }))];
+    const findCard = (key) => {
+      if (key && key.startsWith('tpl-')) return allCards.find((c) => c.id === key);
+      return SAMPLE_DECK.find((c) => c.id === key) || SAMPLE_DECK[0];
+    };
+    const applyOverrides = (card) => {
+      const c = JSON.parse(JSON.stringify(card));
+      for (const k of ['theme', 'layout', 'pattern', 'rarity']) if (q.get(k)) c[k] = q.get(k);
+      if (q.get('art')) c.art = { ...(c.art || {}), asset: q.get('art') };
+      if (q.get('shape')) c.art = { ...(c.art || {}), shape: q.get('shape') };
+      return c;
+    };
+    const cardHtml = (card, uid) => renderCardSvg(card, { uid });
+
+    const mode = q.get('mode') || (q.get('templates') ? 'templates' : q.get('matrix') ? 'matrix' : q.get('single') ? 'single' : 'overview');
+
+    if (mode === 'single') {
+      document.body.classList.add('single-mode');
+      const base = findCard(q.get('single'));
+      const card = applyOverrides(base);
+      const theme = THEMES[card.theme] || {};
+      root.innerHTML = `<div class="single-wrap">
+        <div class="single"><div class="card" data-id="${esc(card.id)}">${cardHtml(card, 'single-' + card.id)}</div></div>
+        <aside class="side">
+          <h2>${esc(card.title)}</h2>
+          <div><span class="k">卡牌 id</span>${esc(card.id)}</div>
+          <div><span class="k">版式</span>${esc(card.layout)}</div>
+          <div><span class="k">主题</span>${esc(card.theme)} · ${esc(theme.name || '')}</div>
+          <div><span class="k">卡图</span>${esc(card.art?.asset)} · ${esc(card.art?.shape)}</div>
+          <div><span class="k">纹样</span>${esc(card.pattern)}</div>
+          <div><span class="k">稀有度</span>${esc(card.rarity)}</div>
+          <div><span class="k">费用/攻/血</span>${card.cost ?? '—'} / ${card.attack ?? '—'} / ${card.health ?? '—'}</div>
+          <div><span class="k">能力</span>${(card.abilities || []).length} 条 · 特性 ${(card.traits || []).length} 个</div>
+          <div><span class="k">风味</span>${esc(card.flavor || '')}</div>
+          <div><span class="k">自定义层</span>${(card.customTexts || []).length}</div>
+          <div style="margin-top:14px"><a href="?">← 返回八卡总览</a></div>
+        </aside>
+      </div>`;
+      note.textContent = '独立预览：只用 src/render.js 渲染 sample 卡面，用于提前检查字体、版式、裁切、对比度。';
+    } else if (mode === 'templates') {
+      note.textContent = '5 套模板的默认卡面（TEMPLATES.defaults）。';
+      root.innerHTML = `<div class="grid cols-5">${TEMPLATES.map((t) => {
+        const card = { id: `tpl-${t.id}`, ...t.defaults };
+        return `<div class="cell"><div class="card">${cardHtml(card, 'tpl-' + t.id)}</div>
+          <div class="cap"><b>${esc(t.name)}</b><span class="tags">${esc(t.en)} · ${esc(card.layout)} · ${esc(card.theme)}</span></div></div>`;
+      }).join('')}</div>`;
+      document.getElementById('h1').textContent = '牌匠 · 五套模板默认卡面';
+    } else if (mode === 'matrix') {
+      const base = findCard(q.get('single'));
+      const which = q.get('matrix') === 'layout' ? 'layout' : 'theme';
+      const values = which === 'layout' ? ['fullart', 'archive', 'relic'] : ['midnight', 'ember', 'verdant', 'frost', 'ivory'];
+      note.textContent = `矩阵测试：${base.title}（${base.id}） × ${which === 'layout' ? '版式' : '主题'}。`;
+      const card = applyOverrides(base);
+      root.innerHTML = `<div class="grid cols-${values.length === 3 ? '3' : '5'}">${values.map((v) => {
+        const c = JSON.parse(JSON.stringify(card));
+        if (which === 'layout') c.layout = v;
+        else c.theme = v;
+        return `<div class="cell"><div class="card">${cardHtml(c, `m-${which}-${v}`)}</div>
+          <div class="cap"><b>${esc(which === 'layout' ? v : (THEMES[v]?.name || v))}</b><span class="tags">${esc(which === 'layout' ? (THEMES[c.theme]?.name || c.theme) : (THEMES[v]?.en || v))}</span></div></div>`;
+      }).join('')}</div>`;
+      document.getElementById('h1').textContent = '牌匠 · 主题/版式矩阵预览';
+    } else {
+      note.textContent = '8 张示例卡（SAMPLE_DECK）× 内置卡图。真实工作台就绪前的卡面预览，非应用验收。';
+      const cols = q.get('cols') || '4';
+      root.innerHTML = `<div class="grid cols-${esc(cols)}">${SAMPLE_DECK.map((card) => `<div class="cell">
+        <div class="card" data-id="${esc(card.id)}">${cardHtml(card, 'ov-' + card.id)}</div>
+        <div class="cap"><b>${esc(card.title)}</b><span class="tags">${esc(card.typeLine)} · ${esc(THEMES[card.theme]?.name || card.theme)} · ${esc(card.layout)}</span></div>
+      </div>`).join('')}</div>`;
+    }
+    window.__previewReady = true;
+  </script>
+</body>
+</html>

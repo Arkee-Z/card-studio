@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="generator" content="牌匠 CARDWRIGHT">
+<link rel="icon" href="data:,">
+<title>拼版打印 · 星陨纪元</title>
+<style>
+@page { size: A4; margin: 8mm; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #e9e4d9;
+  color: #201b15;
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* —— 屏幕上的预览工具栏（打印时隐藏） —— */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 12px 24px;
+  background: #14161d;
+  color: #ece4d2;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+}
+.toolbar-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.toolbar-title strong {
+  font-family: "Noto Serif SC", "Palatino Linotype", Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #f0d9a6;
+}
+.toolbar-title span { font-size: 12px; letter-spacing: 0.04em; color: #a8a092; }
+.toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.toolbar .hint { font-size: 11px; color: #8f887b; letter-spacing: 0.03em; }
+.toolbar button {
+  appearance: none;
+  border: 1px solid #c9a65c;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #d8b56a 0%, #b98f43 100%);
+  color: #1b1409;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 8px 20px;
+  cursor: pointer;
+}
+.toolbar button:hover { filter: brightness(1.06); }
+.toolbar button:active { transform: translateY(1px); }
+
+/* —— A4 纸张 —— */
+.sheets {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  padding: 28px 16px 56px;
+}
+.sheet {
+  position: relative;
+  flex: none;
+  width: 210mm;
+  height: 297mm;
+  padding: 8mm;
+  background: #ffffff;
+  box-shadow: 0 14px 38px rgba(38, 28, 14, 0.22), 0 2px 6px rgba(38, 28, 14, 0.14);
+  overflow: hidden;
+}
+
+/* 页眉：牌组名 / 副标题 / 页码 */
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6mm;
+  height: 11mm;
+  margin-bottom: 3mm;
+  padding-bottom: 1.6mm;
+  border-bottom: 0.25mm solid #cfc7b5;
+  line-height: 1;
+}
+.head-left { display: flex; align-items: baseline; gap: 3.2mm; min-width: 0; }
+.eyebrow {
+  font-family: "Palatino Linotype", "Noto Serif SC", Georgia, serif;
+  font-size: 6.2pt;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #94886f;
+  white-space: nowrap;
+}
+.deck-name {
+  font-family: "Noto Serif SC", "Palatino Linotype", Georgia, serif;
+  font-size: 13pt;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: #1c1712;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 108mm;
+}
+.head-right { display: flex; align-items: baseline; gap: 5mm; flex: none; }
+.subtitle {
+  font-size: 7.5pt;
+  letter-spacing: 0.1em;
+  color: #6e6454;
+  white-space: nowrap;
+  max-width: 70mm;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page-no {
+  font-family: "JetBrains Mono", "Noto Sans SC", monospace;
+  font-size: 8pt;
+  letter-spacing: 0.06em;
+  color: #3a332a;
+  white-space: nowrap;
+}
+
+/* 3×3 网格：卡面 60×84mm（严格 5:7），外围留 1.5mm 给角标 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 60mm);
+  grid-auto-rows: 84mm;
+  column-gap: 5.5mm;
+  row-gap: 5mm;
+  width: 191mm;
+  margin: 0 1.5mm;
+  justify-content: center;
+  align-content: start;
+}
+
+.cell {
+  position: relative;
+  width: 60mm;
+  height: 84mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+/* 裁切虚线：位于卡面边缘外 0.9mm，沿卡片轮廓 */
+.cell::after {
+  content: "";
+  position: absolute;
+  inset: -0.9mm;
+  border: 0.16mm dashed #b7ae9a;
+  pointer-events: none;
+}
+/* 四角裁切角标：距卡角 1.5mm，L 形，落在留白/网格间隙里 */
+.crop {
+  position: absolute;
+  width: 1.5mm;
+  height: 1.5mm;
+  z-index: 3;
+  pointer-events: none;
+}
+.crop-tl { top: -1.5mm; left: -1.5mm; border-top: 0.18mm solid #8f8672; border-left: 0.18mm solid #8f8672; }
+.crop-tr { top: -1.5mm; right: -1.5mm; border-top: 0.18mm solid #8f8672; border-right: 0.18mm solid #8f8672; }
+.crop-bl { bottom: -1.5mm; left: -1.5mm; border-bottom: 0.18mm solid #8f8672; border-left: 0.18mm solid #8f8672; }
+.crop-br { bottom: -1.5mm; right: -1.5mm; border-bottom: 0.18mm solid #8f8672; border-right: 0.18mm solid #8f8672; }
+
+.card {
+  width: 60mm;
+  height: 84mm;
+  overflow: hidden;
+  background: #0b0d13;
+}
+.card > svg {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+.cell-missing {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f0ece3;
+  color: #8b8172;
+  font-size: 9pt;
+  letter-spacing: 0.08em;
+  border: 0.2mm dashed #b7ae9a;
+}
+.empty {
+  margin: 20mm auto 0;
+  padding: 12mm;
+  text-align: center;
+  color: #8b8172;
+  font-size: 11pt;
+  letter-spacing: 0.1em;
+  border: 0.3mm dashed #c9c0ad;
+  width: 120mm;
+}
+.sheet-foot {
+  position: absolute;
+  left: 8mm;
+  right: 8mm;
+  bottom: 3.2mm;
+  display: flex;
+  justify-content: space-between;
+  font-size: 6pt;
+  letter-spacing: 0.16em;
+  color: #a79d8a;
+  font-family: "Palatino Linotype", "Noto Sans SC", serif;
+}
+
+/* —— 打印 —— */
+@media print {
+  html, body {
+    width: auto;
+    height: auto;
+    background: #ffffff !important;
+  }
+  .no-print { display: none !important; }
+  .sheets {
+    display: block;
+    padding: 0;
+    margin: 0;
+  }
+  .sheet {
+    width: 194mm;
+    height: 280mm; /* 8mm 页边距内可用 194×281mm，留 1mm 防浏览器舍入产生空白页 */
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+  .sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .cell, .card, .sheet-head { break-inside: avoid; page-break-inside: avoid; }
+  .toolbar { display: none !important; }
+  .sheet-foot { left: 0; right: 0; bottom: 0; }
+}
+</style>
+</head>
+<body>
+<div class="toolbar no-print" role="toolbar" aria-label="打印工具栏">
+  <div class="toolbar-title">
+    <strong>拼版打印预览</strong>
+    <span>星陨纪元 · MYRIA · 第一幕 · 9 张卡牌 · 共 1 页 A4</span>
+  </div>
+  <div class="toolbar-actions">
+    <span class="hint">打印请选择 A4 竖版、100% 比例（勿缩放），每页 9 张</span>
+    <button type="button" onclick="window.print()">打印 / 另存为 PDF</button>
+  </div>
+</div>
+<main class="sheets">
+<section class="sheet" data-page="1" data-total="1" aria-label="第 1 页，共 1 页"><header class="sheet-head"><div class="head-left"><span class="eyebrow">Cardwright · Print Sheet</span><span class="deck-name">星陨纪元</span></div><div class="head-right"><span class="subtitle">MYRIA · 第一幕</span><span class="page-no">第 1 / 1 页</span></div></header><div class="grid"><div class="cell" data-title="星穹织梦者" aria-label="星穹织梦者"><div class="card" role="img" aria-label="星穹织梦者"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-0-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10182e"/><stop offset="0.55" stop-color="#1d2b4d"/><stop offset="1" stop-color="#0a0d18"/>
+    </linearGradient>
+    <radialGradient id="print-0-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#7fa7ff" stop-opacity="0.5"/><stop offset="1" stop-color="#7fa7ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-0-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-0-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-0-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-0-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">星穹织梦者</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">英雄 · 星界</text>
+  <g clip-path="url(#print-0-clip)">
+    <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAYAAACtWK6eAAAGOUlEQVR4AezVyY1jNxRGYaECcQaGo3B+3njtxLxyIuWVALX6tQaKj7zDZ0BQ6Ym8w/l13F/fv//97RWHwW9/fX97xWHwdfEfAgj8kgBBfonGFwhcLgTxK0DgAQGCPIDjKwROFARcBPITIEj+DG1wIgGCnAhX6fwECJI/QxucSIAgJ8JVOj+BnILk526DJAQIkiQoY+4hQJA93HVNQoAgSYIy5h4CBNnDXdckBAhyF5SPCNwSIMgtDX8jcEeAIHdAfETglgBBbmn4G4E7AgS5A+IjArcECHJL49y/VU9IgCAJQzPyOgIEWcdap4QECJIwNCOvI0CQdax1SkiAIAlD+3lkT84iQJCzyKpbggBBSsRoibMIEOQssuqWIECQEjFa4iwCBDmLbJW6zfcgSPMfgPUfEyDIYz6+bU6AIM1/ANZ/TIAgj/n4tjkBgjT/AexcP0NvgmRIyYzbCBBkG3qNMxAgSIaUzLiNAEG2odc4AwGCZEjJjO8SmHaeINNQKlSRAEEqpmqnaQQIMg2lQhUJEKRiqnaaRoAg01AqVJHAz4JU3NJOCAwSIMggONd6ECBIj5xtOUiAIIPgXOtBgCA9crblIIGlggzO6BoC2wgQZBt6jTMQIEiGlMy4jQBBtqHXOAMBgmRIyYzbCFQRZBtAjWsTIEjtfG33IQGCfAjQ9doECFI7X9t9SIAgHwJ0vTYBgjzN14HOBAjSOX27PyVAkKeIHOhMgCCd07f7UwIEeYrIgc4ECLIzfb3DEyBI+IgMuJMAQXbS1zs8AYKEj8iAOwkQZCd9vcMTIEj4iMYGdGsOAYLM4ahKUQIEKRqsteYQIMgcjqoUJUCQosFaaw4Bgszh2KlKq10J0ipuy75LgCDvEnO+FQGCtIrbsu8SIMi7xJxvRYAgreKOvmy8+QgSLxMTBSJAkEBhGCUeAYLEy8REgQgQJFAYRolHgCDxMjHRGQQGaxJkEJxrPQgQpEfOthwkQJBBcK71IECQHjnbcpAAQQbBudaDwCuC9CBhSwQOCBDkAIpHCFwJEORKwjsCBwQIcgDFIwSuBAhyJeEdgQMCmwU5mMgjBAIRIEigMIwSjwBB4mViokAEvv7459+LVxwG//15uXjFYeBfkED/tzJKPAJ1BYnH2kQJCRAkYWhGXkeAIOtY65SQAEEShmbkdQQIso61TgkJEGQgNFf6ECBIn6xtOkCAIAPQXOlDgCB9srbpAAGCDEBzpQ8BgsTK2jTBCBAkWCDGiUWAILHyME0wAgQJFohxYhEgSKw8TBOMAEGCBXLeOCqPECDICDV32hAgSJuoLTpCgCAj1NxpQ4AgbaK26AgBgoxQc+dHAoU/EaRwuFb7nABBPmeoQmECBCkcrtU+J0CQzxmqUJgAQQqHW2G13TsQZHcC+ocmQJDQ8RhuNwGC7E5A/9AECBI6HsPtJkCQ3Qnov4vAS30J8hImh7oSIEjX5O39EgGCvITJoa4ECNI1eXu/RIAgL2FyqCuBMUG60rJ3OwIEaRe5hd8hQJB3aDnbjgBB2kVu4XcIEOQdWs62IxBOkHYJWDg0AYKEjsdwuwkQZHcC+ocmQJDQ8RhuNwGC7E5A/9AEOgkSOgjDxSRAkJi5mCoIAYIECcIYMQkQJGYupgpCgCBBgjBGTAIEmZKLIlUJEKRqsvaaQoAgUzAqUpUAQaoma68pBAgyBaMiVQkQJHqy5ttKgCBb8WsenQBBoidkvq0ECLIVv+bRCRAkekLm20qAIFvx722u+3MCBHnOyInGBAjSOHyrPydAkOeMnGhMgCCNw7f6cwIEec7IifcJlLlBkDJRWuQMAgQ5g6qaZQgQpEyUFjmDAEHOoKpmGQIEKRNll0XW7kmQtbx1S0aAIMkCM+5aAgRZy1u3ZAQIkiww464lQJC1vHWLTOBgNoIcQPEIgSsBglxJeEfggABBDqB4hMCVAEGuJLwjcECAIAdQPELgSmCWINd63hEoRYAgpeK0zGwCBJlNVL1SBAhSKk7LzCZAkNlE1StFIIEgpXhbJhkBgiQLzLhrCRBkLW/dkhEgSLLAjLuWAEHW8tYtGYHegiQLy7jrCRBkPXMdExEgSKKwjLqeAEHWM9cxEQGCJArLqOsJEOQk5srWIPA/AAAA///kVZGmAAAABklEQVQDACJeOZLK/nCzAAAAAElFTkSuQmCC" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div>
+<div class="cell" data-title="赤烬王座" aria-label="赤烬王座"><div class="card" role="img" aria-label="赤烬王座"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-1-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a0f0a"/><stop offset="0.55" stop-color="#5a2412"/><stop offset="1" stop-color="#160806"/>
+    </linearGradient>
+    <radialGradient id="print-1-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#ff9d6b" stop-opacity="0.5"/><stop offset="1" stop-color="#ff9d6b" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-1-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-1-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-1-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-1-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">赤烬王座</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">法术 · 星界</text>
+  <g clip-path="url(#print-1-clip)">
+    <image href="data:image/png;base64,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" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div>
+<div class="cell" data-title="苍森低语" aria-label="苍森低语"><div class="card" role="img" aria-label="苍森低语"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-2-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d2418"/><stop offset="0.55" stop-color="#1c4a2e"/><stop offset="1" stop-color="#07130c"/>
+    </linearGradient>
+    <radialGradient id="print-2-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#8fe3a8" stop-opacity="0.5"/><stop offset="1" stop-color="#8fe3a8" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-2-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-2-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-2-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-2-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">苍森低语</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">英雄 · 星界</text>
+  <g clip-path="url(#print-2-clip)">
+    <image href="data:image/png;base64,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" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div>
+<div class="cell" data-title="潮汐挽歌" aria-label="潮汐挽歌"><div class="card" role="img" aria-label="潮汐挽歌"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-3-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1f2e"/><stop offset="0.55" stop-color="#16405a"/><stop offset="1" stop-color="#061018"/>
+    </linearGradient>
+    <radialGradient id="print-3-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#7fd8ee" stop-opacity="0.5"/><stop offset="1" stop-color="#7fd8ee" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-3-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-3-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-3-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-3-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">潮汐挽歌</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">法术 · 星界</text>
+  <g clip-path="url(#print-3-clip)">
+    <image href="data:image/png;base64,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" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div>
+<div class="cell" data-title="霜境孤塔" aria-label="霜境孤塔"><div class="card" role="img" aria-label="霜境孤塔"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-4-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12202c"/><stop offset="0.55" stop-color="#2b4a60"/><stop offset="1" stop-color="#081018"/>
+    </linearGradient>
+    <radialGradient id="print-4-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#bfe4ff" stop-opacity="0.5"/><stop offset="1" stop-color="#bfe4ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-4-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-4-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-4-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-4-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">霜境孤塔</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">英雄 · 星界</text>
+  <g clip-path="url(#print-4-clip)">
+    <image href="data:image/png;base64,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" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div>
+<div class="cell" data-title="齿轮之心" aria-label="齿轮之心"><div class="card" role="img" aria-label="齿轮之心"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-5-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#221a0d"/><stop offset="0.55" stop-color="#4a3616"/><stop offset="1" stop-color="#0e0a05"/>
+    </linearGradient>
+    <radialGradient id="print-5-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#f0c67a" stop-opacity="0.5"/><stop offset="1" stop-color="#f0c67a" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-5-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-5-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-5-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-5-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">齿轮之心</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">法术 · 星界</text>
+  <g clip-path="url(#print-5-clip)">
+    <image href="data:image/png;base64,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" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div>
+<div class="cell" data-title="深渊回响" aria-label="深渊回响"><div class="card" role="img" aria-label="深渊回响"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-6-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#160d22"/><stop offset="0.55" stop-color="#33204d"/><stop offset="1" stop-color="#0a0612"/>
+    </linearGradient>
+    <radialGradient id="print-6-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#c39bff" stop-opacity="0.5"/><stop offset="1" stop-color="#c39bff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-6-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-6-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-6-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-6-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">深渊回响</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">英雄 · 星界</text>
+  <g clip-path="url(#print-6-clip)">
+    <image href="data:image/png;base64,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" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div>
+<div class="cell" data-title="绯樱秘境" aria-label="绯樱秘境"><div class="card" role="img" aria-label="绯樱秘境"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-7-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1220"/><stop offset="0.55" stop-color="#592a3e"/><stop offset="1" stop-color="#140810"/>
+    </linearGradient>
+    <radialGradient id="print-7-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#ffb3c8" stop-opacity="0.5"/><stop offset="1" stop-color="#ffb3c8" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-7-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-7-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-7-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-7-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">绯樱秘境</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">法术 · 星界</text>
+  <g clip-path="url(#print-7-clip)">
+    <image href="data:image/png;base64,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" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div>
+<div class="cell" data-title="星界信使" aria-label="星界信使"><div class="card" role="img" aria-label="星界信使"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 750 1050" width="750" height="1050">
+  <defs>
+    <linearGradient id="print-8-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10182e"/><stop offset="0.55" stop-color="#1d2b4d"/><stop offset="1" stop-color="#0a0d18"/>
+    </linearGradient>
+    <radialGradient id="print-8-glow" cx="0.5" cy="0.3" r="0.62">
+      <stop offset="0" stop-color="#7fa7ff" stop-opacity="0.5"/><stop offset="1" stop-color="#7fa7ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="print-8-clip"><rect x="50" y="470" width="300" height="300" rx="18"/></clipPath>
+    <filter id="print-8-blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="750" height="1050" fill="url(#print-8-bg)"/>
+  <rect width="750" height="1050" fill="url(#print-8-glow)"/>
+  <g fill="#f4e6c6" opacity="0.8">
+    <circle cx="90" cy="410" r="2.4"/><circle cx="660" cy="360" r="1.8"/><circle cx="140" cy="330" r="1.5"/>
+    <circle cx="610" cy="830" r="2.2"/><circle cx="320" cy="400" r="1.4"/><circle cx="470" cy="330" r="1.9"/>
+  </g>
+  <circle cx="70" cy="70" r="34" fill="#0b0d18" stroke="#d8b56a" stroke-width="2"/>
+  <text x="70" y="82" text-anchor="middle" font-family="'Noto Serif SC', 'Palatino Linotype', serif" font-size="38" font-weight="700" fill="#f4e6c6">4</text>
+  <rect x="44" y="44" width="662" height="962" rx="28" fill="none" stroke="#d8b56a" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="375" y="140" text-anchor="middle" font-family="'Noto Serif SC', 'Songti SC', serif" font-size="64" font-weight="700" letter-spacing="3" fill="#f4e6c6">星界信使</text>
+  <text x="375" y="196" text-anchor="middle" font-family="'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="26" letter-spacing="4" fill="#c8b98f">英雄 · 星界</text>
+  <g clip-path="url(#print-8-clip)">
+    <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAYAAACtWK6eAAAGOUlEQVR4AezVyY1jNxRGYaECcQaGo3B+3njtxLxyIuWVALX6tQaKj7zDZ0BQ6Ym8w/l13F/fv//97RWHwW9/fX97xWHwdfEfAgj8kgBBfonGFwhcLgTxK0DgAQGCPIDjKwROFARcBPITIEj+DG1wIgGCnAhX6fwECJI/QxucSIAgJ8JVOj+BnILk526DJAQIkiQoY+4hQJA93HVNQoAgSYIy5h4CBNnDXdckBAhyF5SPCNwSIMgtDX8jcEeAIHdAfETglgBBbmn4G4E7AgS5A+IjArcECHJL49y/VU9IgCAJQzPyOgIEWcdap4QECJIwNCOvI0CQdax1SkiAIAlD+3lkT84iQJCzyKpbggBBSsRoibMIEOQssuqWIECQEjFa4iwCBDmLbJW6zfcgSPMfgPUfEyDIYz6+bU6AIM1/ANZ/TIAgj/n4tjkBgjT/AexcP0NvgmRIyYzbCBBkG3qNMxAgSIaUzLiNAEG2odc4AwGCZEjJjO8SmHaeINNQKlSRAEEqpmqnaQQIMg2lQhUJEKRiqnaaRoAg01AqVJHAz4JU3NJOCAwSIMggONd6ECBIj5xtOUiAIIPgXOtBgCA9crblIIGlggzO6BoC2wgQZBt6jTMQIEiGlMy4jQBBtqHXOAMBgmRIyYzbCFQRZBtAjWsTIEjtfG33IQGCfAjQ9doECFI7X9t9SIAgHwJ0vTYBgjzN14HOBAjSOX27PyVAkKeIHOhMgCCd07f7UwIEeYrIgc4ECLIzfb3DEyBI+IgMuJMAQXbS1zs8AYKEj8iAOwkQZCd9vcMTIEj4iMYGdGsOAYLM4ahKUQIEKRqsteYQIMgcjqoUJUCQosFaaw4Bgszh2KlKq10J0ipuy75LgCDvEnO+FQGCtIrbsu8SIMi7xJxvRYAgreKOvmy8+QgSLxMTBSJAkEBhGCUeAYLEy8REgQgQJFAYRolHgCDxMjHRGQQGaxJkEJxrPQgQpEfOthwkQJBBcK71IECQHjnbcpAAQQbBudaDwCuC9CBhSwQOCBDkAIpHCFwJEORKwjsCBwQIcgDFIwSuBAhyJeEdgQMCmwU5mMgjBAIRIEigMIwSjwBB4mViokAEvv7459+LVxwG//15uXjFYeBfkED/tzJKPAJ1BYnH2kQJCRAkYWhGXkeAIOtY65SQAEEShmbkdQQIso61TgkJEGQgNFf6ECBIn6xtOkCAIAPQXOlDgCB9srbpAAGCDEBzpQ8BgsTK2jTBCBAkWCDGiUWAILHyME0wAgQJFohxYhEgSKw8TBOMAEGCBXLeOCqPECDICDV32hAgSJuoLTpCgCAj1NxpQ4AgbaK26AgBgoxQc+dHAoU/EaRwuFb7nABBPmeoQmECBCkcrtU+J0CQzxmqUJgAQQqHW2G13TsQZHcC+ocmQJDQ8RhuNwGC7E5A/9AECBI6HsPtJkCQ3Qnov4vAS30J8hImh7oSIEjX5O39EgGCvITJoa4ECNI1eXu/RIAgL2FyqCuBMUG60rJ3OwIEaRe5hd8hQJB3aDnbjgBB2kVu4XcIEOQdWs62IxBOkHYJWDg0AYKEjsdwuwkQZHcC+ocmQJDQ8RhuNwGC7E5A/9AEOgkSOgjDxSRAkJi5mCoIAYIECcIYMQkQJGYupgpCgCBBgjBGTAIEmZKLIlUJEKRqsvaaQoAgUzAqUpUAQaoma68pBAgyBaMiVQkQJHqy5ttKgCBb8WsenQBBoidkvq0ECLIVv+bRCRAkekLm20qAIFvx722u+3MCBHnOyInGBAjSOHyrPydAkOeMnGhMgCCNw7f6cwIEec7IifcJlLlBkDJRWuQMAgQ5g6qaZQgQpEyUFjmDAEHOoKpmGQIEKRNll0XW7kmQtbx1S0aAIMkCM+5aAgRZy1u3ZAQIkiww464lQJC1vHWLTOBgNoIcQPEIgSsBglxJeEfggABBDqB4hMCVAEGuJLwjcECAIAdQPELgSmCWINd63hEoRYAgpeK0zGwCBJlNVL1SBAhSKk7LzCZAkNlE1StFIIEgpXhbJhkBgiQLzLhrCRBkLW/dkhEgSLLAjLuWAEHW8tYtGYHegiQLy7jrCRBkPXMdExEgSKKwjLqeAEHWM9cxEQGCJArLqOsJEOQk5srWIPA/AAAA///kVZGmAAAABklEQVQDACJeOZLK/nCzAAAAAElFTkSuQmCC" x="50" y="470" width="300" height="300" preserveAspectRatio="none"/>
+  </g>
+  <rect x="50" y="470" width="300" height="300" rx="18" fill="none" stroke="#e8c987" stroke-width="2" opacity="0.7"/>
+  <text x="390" y="545" font-family="'Noto Serif SC', serif" font-size="32" font-weight="700" fill="#f3e9d2">星轨编织</text>
+  <text x="390" y="600" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">每当你施放法术，</text>
+  <text x="390" y="640" font-family="'Noto Sans SC', sans-serif" font-size="24" fill="#e6dcc6">抽一张牌。</text>
+  <text x="390" y="700" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">她以群星为线，</text>
+  <text x="390" y="732" font-family="'Noto Serif SC', serif" font-size="22" fill="#b9ac8e">缝合尚未发生的夜晚。</text>
+  <text x="375" y="880" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="23" fill="#d9cdb4">她以群星为线，缝合每一个尚未发生的夜晚。</text>
+  <text x="375" y="980" text-anchor="middle" font-family="'Palatino Linotype', 'Noto Serif SC', Georgia, serif" font-size="18" letter-spacing="3" fill="#d8b56a">MYRIA · 001/120 · 绘：砚青</text>
+  <text x="375" y="1012" text-anchor="middle" font-family="'JetBrains Mono', 'Noto Sans SC', monospace" font-size="12" letter-spacing="2" fill="#93a0bd">CARDWRIGHT · EXPORT PROOF</text>
+</svg></div><span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span><span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span></div></div><footer class="sheet-foot" aria-hidden="true"><span>牌匠 CARDWRIGHT · 裁切线仅作参考，请以 100% 比例打印</span><span>1 / 1</span></footer></section>
+</main>
+</body>
+</html>
